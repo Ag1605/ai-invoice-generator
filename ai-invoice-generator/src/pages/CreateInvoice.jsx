@@ -4,22 +4,18 @@ import { useAuth } from "@clerk/clerk-react";
 
 import "./CreateInvoice.css";
 
+const API_URL = import.meta.env.VITE_API_URL;
 
 function CreateInvoice() {
-
   const navigate = useNavigate();
-
   const { id } = useParams();
-
   const { getToken } = useAuth();
-
 
   // ==========================================
   // FORM DATA
   // ==========================================
 
   const [formData, setFormData] = useState({
-
     clientName: "",
     clientEmail: "",
     businessName: "",
@@ -28,18 +24,12 @@ function CreateInvoice() {
     dueDate: "",
     description: "",
     amount: "",
-
   });
 
-
   const [loading, setLoading] = useState(false);
-
   const [fetchingInvoice, setFetchingInvoice] = useState(false);
-
   const [message, setMessage] = useState("");
-
   const [error, setError] = useState("");
-
 
   // ==========================================
   // EDIT MODE
@@ -47,26 +37,19 @@ function CreateInvoice() {
 
   const isEditMode = Boolean(id);
 
-
   // ==========================================
   // FETCH EXISTING INVOICE
   // ==========================================
 
   useEffect(() => {
-
     if (!id) {
       return;
     }
 
-
     const fetchInvoice = async () => {
-
       try {
-
         setFetchingInvoice(true);
-
         setError("");
-
 
         // ==========================================
         // GET CLERK TOKEN
@@ -74,48 +57,34 @@ function CreateInvoice() {
 
         const token = await getToken();
 
-
         // ==========================================
         // GET INVOICE
         // ==========================================
 
         const response = await fetch(
-
-          `http://localhost:5000/api/invoices/${id}`,
-
+          `${API_URL}/api/invoices/${id}`,
           {
-
             method: "GET",
-
             headers: {
-
               Authorization: `Bearer ${token}`,
-
             },
-
           }
-
         );
 
-
         const data = await response.json();
-
 
         // ==========================================
         // SUCCESS
         // ==========================================
 
         if (response.ok && data.success) {
-
           const invoice = data.invoice;
-
 
           // ==========================================
           // GET AMOUNT
           // ==========================================
 
           let invoiceAmount = invoice.amount;
-
 
           // Older invoices may not have amount.
           // Get it from the first item instead.
@@ -124,197 +93,135 @@ function CreateInvoice() {
             invoiceAmount === undefined ||
             invoiceAmount === null
           ) {
-
             invoiceAmount =
               invoice.items?.[0]?.price || "";
-
           }
-
 
           // ==========================================
           // FILL FORM
           // ==========================================
 
           setFormData({
+            clientName: invoice.clientName || "",
 
-            clientName:
-              invoice.clientName || "",
+            clientEmail: invoice.clientEmail || "",
 
-            clientEmail:
-              invoice.clientEmail || "",
+            businessName: invoice.businessName || "",
 
-            businessName:
-              invoice.businessName || "",
+            invoiceNumber: invoice.invoiceNumber || "",
 
-            invoiceNumber:
-              invoice.invoiceNumber || "",
+            invoiceDate: invoice.invoiceDate || "",
 
-            invoiceDate:
-              invoice.invoiceDate || "",
-
-            dueDate:
-              invoice.dueDate || "",
+            dueDate: invoice.dueDate || "",
 
             description:
               invoice.description ||
               invoice.items?.[0]?.description ||
               "",
 
-            amount:
-              invoiceAmount ?? "",
-
+            amount: invoiceAmount ?? "",
           });
-
         } else {
-
           setError(
-
             data.message ||
-            "Invoice not found."
-
+              "Invoice not found."
           );
-
         }
-
       } catch (error) {
-
         console.error(
           "Error fetching invoice:",
           error
         );
 
-
         setError(
           "Cannot connect to backend."
         );
-
       } finally {
-
         setFetchingInvoice(false);
-
       }
-
     };
 
-
     fetchInvoice();
-
   }, [id, getToken]);
-
 
   // ==========================================
   // HANDLE INPUT CHANGE
   // ==========================================
 
   const handleChange = (e) => {
-
     const { name, value } = e.target;
 
-
     setFormData((previousData) => ({
-
       ...previousData,
-
       [name]: value,
-
     }));
-
   };
-
 
   // ==========================================
   // CREATE / UPDATE INVOICE
   // ==========================================
 
   const handleSubmit = async (e) => {
-
     e.preventDefault();
 
-
     setLoading(true);
-
     setMessage("");
-
     setError("");
 
-
     try {
-
       // ==========================================
       // GET CLERK TOKEN
       // ==========================================
 
       const token = await getToken();
 
-
       // ==========================================
       // URL + METHOD
       // ==========================================
 
       const url = isEditMode
-
-        ? `http://localhost:5000/api/invoices/${id}`
-
-        : "http://localhost:5000/api/ai/generate";
-
+        ? `${API_URL}/api/invoices/${id}`
+        : `${API_URL}/api/ai/generate`;
 
       const method = isEditMode
         ? "PUT"
         : "POST";
-
 
       // ==========================================
       // SEND REQUEST
       // ==========================================
 
       const response = await fetch(
-
         url,
-
         {
-
           method: method,
 
           headers: {
-
             "Content-Type": "application/json",
-
             Authorization: `Bearer ${token}`,
-
           },
 
           body: JSON.stringify(formData),
-
         }
-
       );
 
-
       const data = await response.json();
-
 
       console.log(
         "Invoice response:",
         data
       );
 
-
       // ==========================================
       // SUCCESS
       // ==========================================
 
       if (response.ok && data.success) {
-
         setMessage(
-
           isEditMode
-
             ? "Invoice updated successfully!"
-
             : "Invoice generated successfully!"
-
         );
-
 
         // ==========================================
         // GO TO PREVIEW
@@ -323,59 +230,38 @@ function CreateInvoice() {
         const invoiceId =
           data.invoice._id;
 
-
         navigate(
           `/invoice-preview/${invoiceId}`
         );
-
       } else {
-
         setError(
-
           data.message ||
-          "Something went wrong."
-
+            "Something went wrong."
         );
-
       }
-
     } catch (error) {
-
       console.error(
         "Invoice error:",
         error
       );
 
-
       setError(
-
         "Cannot connect to backend. Make sure the backend server is running."
-
       );
-
     } finally {
-
       setLoading(false);
-
     }
-
   };
-
 
   // ==========================================
   // LOADING EXISTING INVOICE
   // ==========================================
 
   if (isEditMode && fetchingInvoice) {
-
     return (
-
       <div className="create-invoice-page">
-
         <div className="invoice-container">
-
           <div className="invoice-heading">
-
             <h1>
               Loading Invoice...
             </h1>
@@ -383,32 +269,25 @@ function CreateInvoice() {
             <p>
               Please wait while we load your invoice.
             </p>
-
           </div>
-
         </div>
-
       </div>
-
     );
-
   }
-
 
   // ==========================================
   // INVOICE NOT FOUND
   // ==========================================
 
-  if (isEditMode && error && !formData.invoiceNumber) {
-
+  if (
+    isEditMode &&
+    error &&
+    !formData.invoiceNumber
+  ) {
     return (
-
       <div className="create-invoice-page">
-
         <div className="invoice-container">
-
           <div className="invoice-heading">
-
             <h1>
               Invoice not found
             </h1>
@@ -417,39 +296,26 @@ function CreateInvoice() {
               {error}
             </p>
 
-
             <button
-
               className="generate-button"
-
               onClick={() =>
                 navigate("/dashboard")
               }
-
             >
               ← Go to Dashboard
-
             </button>
-
           </div>
-
         </div>
-
       </div>
-
     );
-
   }
-
 
   // ==========================================
   // RENDER
   // ==========================================
 
   return (
-
     <div className="create-invoice-page">
-
 
       {/* ==========================================
           HEADER
@@ -457,38 +323,25 @@ function CreateInvoice() {
 
       <header className="invoice-header">
 
-
         <button
-
           className="back-button"
-
           onClick={() => {
-
             if (isEditMode) {
-
               navigate(
                 `/invoice-preview/${id}`
               );
-
             } else {
-
               navigate("/dashboard");
-
             }
-
           }}
-
         >
-
-          ← {isEditMode
+          ←{" "}
+          {isEditMode
             ? "Invoice"
             : "Dashboard"}
-
         </button>
 
-
         <div className="header-title">
-
           <span className="header-icon">
             $
           </span>
@@ -496,11 +349,9 @@ function CreateInvoice() {
           <span>
             AI Invoice
           </span>
-
         </div>
 
       </header>
-
 
       {/* ==========================================
           MAIN
@@ -508,57 +359,40 @@ function CreateInvoice() {
 
       <main className="invoice-container">
 
-
         {/* ==========================================
             HEADING
         ========================================== */}
 
         <div className="invoice-heading">
 
-
           <span className="invoice-badge">
-
             {isEditMode
               ? "Edit invoice"
               : "AI-powered invoicing"}
-
           </span>
 
-
           <h1>
-
             {isEditMode
               ? "Edit your invoice"
               : "Create a new invoice"}
-
           </h1>
 
-
           <p>
-
             {isEditMode
-
               ? "Update your invoice details and save your changes."
-
               : "Enter your invoice details and let AI help you generate a professional invoice."}
-
           </p>
 
         </div>
-
 
         {/* ==========================================
             FORM
         ========================================== */}
 
         <form
-
           className="invoice-form"
-
           onSubmit={handleSubmit}
-
         >
-
 
           {/* ==========================================
               CLIENT DETAILS
@@ -566,14 +400,11 @@ function CreateInvoice() {
 
           <section className="form-section">
 
-
             <h2>
               Client Details
             </h2>
 
-
             <div className="form-grid">
-
 
               {/* CLIENT NAME */}
 
@@ -583,25 +414,16 @@ function CreateInvoice() {
                   Client Name
                 </label>
 
-
                 <input
-
                   type="text"
-
                   name="clientName"
-
                   value={formData.clientName}
-
                   onChange={handleChange}
-
                   placeholder="John Doe"
-
                   required
-
                 />
 
               </div>
-
 
               {/* CLIENT EMAIL */}
 
@@ -611,21 +433,13 @@ function CreateInvoice() {
                   Client Email
                 </label>
 
-
                 <input
-
                   type="email"
-
                   name="clientEmail"
-
                   value={formData.clientEmail}
-
                   onChange={handleChange}
-
                   placeholder="john@example.com"
-
                   required
-
                 />
 
               </div>
@@ -634,21 +448,17 @@ function CreateInvoice() {
 
           </section>
 
-
           {/* ==========================================
               INVOICE DETAILS
           ========================================== */}
 
           <section className="form-section">
 
-
             <h2>
               Invoice Details
             </h2>
 
-
             <div className="form-grid">
-
 
               {/* BUSINESS */}
 
@@ -658,25 +468,16 @@ function CreateInvoice() {
                   Business Name
                 </label>
 
-
                 <input
-
                   type="text"
-
                   name="businessName"
-
                   value={formData.businessName}
-
                   onChange={handleChange}
-
                   placeholder="Your Business"
-
                   required
-
                 />
 
               </div>
-
 
               {/* INVOICE NUMBER */}
 
@@ -686,25 +487,16 @@ function CreateInvoice() {
                   Invoice Number
                 </label>
 
-
                 <input
-
                   type="text"
-
                   name="invoiceNumber"
-
                   value={formData.invoiceNumber}
-
                   onChange={handleChange}
-
                   placeholder="INV-001"
-
                   required
-
                 />
 
               </div>
-
 
               {/* INVOICE DATE */}
 
@@ -714,23 +506,15 @@ function CreateInvoice() {
                   Invoice Date
                 </label>
 
-
                 <input
-
                   type="date"
-
                   name="invoiceDate"
-
                   value={formData.invoiceDate}
-
                   onChange={handleChange}
-
                   required
-
                 />
 
               </div>
-
 
               {/* DUE DATE */}
 
@@ -740,25 +524,17 @@ function CreateInvoice() {
                   Due Date
                 </label>
 
-
                 <input
-
                   type="date"
-
                   name="dueDate"
-
                   value={formData.dueDate}
-
                   onChange={handleChange}
-
                   required
-
                 />
 
               </div>
 
             </div>
-
 
             {/* ==========================================
                 DESCRIPTION
@@ -770,25 +546,16 @@ function CreateInvoice() {
                 Description
               </label>
 
-
               <textarea
-
                 name="description"
-
                 value={formData.description}
-
                 onChange={handleChange}
-
                 placeholder="Website development, UI design, consulting..."
-
                 rows="5"
-
                 required
-
               />
 
             </div>
-
 
             {/* ==========================================
                 AMOUNT
@@ -800,96 +567,64 @@ function CreateInvoice() {
                 Amount
               </label>
 
-
               <input
-
                 type="number"
-
                 name="amount"
-
                 value={formData.amount}
-
                 onChange={handleChange}
-
                 placeholder="50000"
-
                 min="1"
-
                 required
-
               />
 
             </div>
 
           </section>
 
-
           {/* ==========================================
               ERROR
           ========================================== */}
 
           {error && (
-
             <div className="dashboard-error">
-
               {error}
-
             </div>
-
           )}
-
 
           {/* ==========================================
               SUCCESS
           ========================================== */}
 
           {message && (
-
             <div className="success-message">
-
               ✓ {message}
-
             </div>
-
           )}
-
 
           {/* ==========================================
               SUBMIT BUTTON
           ========================================== */}
 
           <button
-
             type="submit"
-
             className="generate-button"
-
             disabled={loading}
-
           >
-
             {loading
-
               ? isEditMode
                 ? "Updating Invoice..."
                 : "Generating Invoice..."
-
               : isEditMode
                 ? "Update Invoice →"
                 : "Generate Invoice with AI →"}
-
           </button>
-
 
         </form>
 
       </main>
 
     </div>
-
   );
-
 }
-
 
 export default CreateInvoice;
