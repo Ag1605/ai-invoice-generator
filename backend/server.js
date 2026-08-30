@@ -4,9 +4,9 @@ import dotenv from "dotenv";
 import mongoose from "mongoose";
 import { clerkMiddleware } from "@clerk/express";
 
-import aiRoutes from "./backend/routes/aiRoutes.js";
-import invoiceRoutes from "./backend/routes/invoiceRoutes.js";
-import authRoutes from "./backend/routes/authRoutes.js";
+import aiRoutes from "./routes/aiRoutes.js";
+import invoiceRoutes from "./routes/invoiceRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
 
 
 // ==========================================
@@ -49,46 +49,45 @@ const app = express();
 
 
 // ==========================================
-// MIDDLEWARE
+// CORS CONFIGURATION
 // ==========================================
 
-// ======================================================
-// CORS CONFIGURATION
-// ======================================================
-
-// Frontend URLs that are allowed to communicate with our backend
 const allowedOrigins = [
-    "http://localhost:5173",                         // Local development
-    "https://ai-invoice-generator-ivory.vercel.app" // Production frontend
+  "http://localhost:5173",
+  "https://ai-invoice-generator-ivory.vercel.app"
 ];
 
 app.use(
-    cors({
-        origin: function (origin, callback) {
+  cors({
+    origin: function (origin, callback) {
 
-            // Allow requests that don't have an origin
-            // Example: Postman, server-to-server requests
-            if (!origin) {
-                return callback(null, true);
-            }
+      // Allow requests without an origin
+      // Example: Postman or server-to-server requests
+      if (!origin) {
+        return callback(null, true);
+      }
 
-            // Check whether the request comes from an allowed frontend
-            if (allowedOrigins.includes(origin)) {
-                return callback(null, true);
-            }
+      // Allow only known frontend URLs
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
 
-            // Block unknown origins
-            return callback(new Error("Not allowed by CORS"));
-        },
+      // Block unknown origins
+      return callback(
+        new Error("Not allowed by CORS")
+      );
+    },
 
-        // Allow cookies/authentication headers
-        credentials: true
-    })
+    credentials: true
+  })
 );
 
-app.use(
-  express.json()
-);
+
+// ==========================================
+// JSON BODY PARSER
+// ==========================================
+
+app.use(express.json());
 
 
 // ==========================================
@@ -97,13 +96,11 @@ app.use(
 
 app.use(
   clerkMiddleware({
-
     publishableKey:
       process.env.CLERK_PUBLISHABLE_KEY,
 
     secretKey:
-      process.env.CLERK_SECRET_KEY,
-
+      process.env.CLERK_SECRET_KEY
   })
 );
 
@@ -135,12 +132,9 @@ app.use(
 app.get("/", (req, res) => {
 
   res.status(200).json({
-
     success: true,
-
     message:
-      "AI Invoice Generator Backend is running",
-
+      "AI Invoice Generator Backend is running"
   });
 
 });
@@ -153,11 +147,8 @@ app.get("/", (req, res) => {
 app.use((req, res) => {
 
   res.status(404).json({
-
     success: false,
-
-    message: "API route not found",
-
+    message: "API route not found"
   });
 
 });
@@ -175,12 +166,9 @@ app.use((error, req, res, next) => {
   );
 
   res.status(500).json({
-
     success: false,
-
     message:
-      "Something went wrong on the server",
-
+      "Something went wrong on the server"
   });
 
 });
@@ -202,13 +190,12 @@ const startServer = async () => {
   try {
 
     // ==========================================
-    // CONNECT MONGODB
+    // CONNECT TO MONGODB
     // ==========================================
 
     await mongoose.connect(
       process.env.MONGODB_URI
     );
-
 
     console.log(
       "MongoDB connected successfully"
@@ -237,8 +224,7 @@ const startServer = async () => {
       error.message
     );
 
-    // Don't run server if database
-    // connection failed
+    // Stop application if MongoDB fails
     process.exit(1);
 
   }
