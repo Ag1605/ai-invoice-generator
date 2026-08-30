@@ -5,6 +5,8 @@ import html2pdf from "html2pdf.js";
 
 import "./InvoicePreview.css";
 
+const API_URL = import.meta.env.VITE_API_URL;
+
 
 function InvoicePreview() {
 
@@ -55,7 +57,7 @@ function InvoicePreview() {
 
 
         const response = await fetch(
-          `http://https://ai-invoice-generator-0u5m.onrender.com/api/invoices/${id}`,
+          `${API_URL}/api/invoices/${id}`,
           {
             method: "GET",
 
@@ -133,9 +135,9 @@ function InvoicePreview() {
 
       const endpoint = isPaid
 
-        ? `http://https://ai-invoice-generator-0u5m.onrender.com/api/invoices/${id}/unpay`
+        ? `https://ai-invoice-generator-0u5m.onrender.com/api/invoices/${id}/unpay`
 
-        : `http://https://ai-invoice-generator-0u5m.onrender.com/api/invoices/${id}/pay`;
+        : `https://ai-invoice-generator-0u5m.onrender.com/api/invoices/${id}/pay`;
 
 
       const response = await fetch(
@@ -220,7 +222,7 @@ function InvoicePreview() {
 
 
       const response = await fetch(
-        `http://https://ai-invoice-generator-0u5m.onrender.com/api/invoices/${id}`,
+        `${API_URL}/api/invoices/${id}`,
         {
           method: "DELETE",
 

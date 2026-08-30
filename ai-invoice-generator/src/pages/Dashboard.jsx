@@ -1,4 +1,6 @@
+
 import { useEffect, useState } from "react";
+const API_URL = import.meta.env.VITE_API_URL;
 import { Link } from "react-router-dom";
 import { useAuth, UserButton } from "@clerk/clerk-react";
 
@@ -39,7 +41,7 @@ function Dashboard() {
 
 
         const response = await fetch(
-          "http://https://ai-invoice-generator-0u5m.onrender.com/api/invoices",
+          `${API_URL}/api/invoices`,
           {
             method: "GET",
 
