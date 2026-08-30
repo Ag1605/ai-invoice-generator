@@ -8,7 +8,6 @@ import aiRoutes from "./routes/aiRoutes.js";
 import invoiceRoutes from "./routes/invoiceRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 
-
 // ==========================================
 // LOAD ENVIRONMENT VARIABLES
 // ==========================================
