@@ -39,7 +39,7 @@ function Dashboard() {
 
 
         const response = await fetch(
-          "http://localhost:5000/api/invoices",
+          "http://https://ai-invoice-generator-0u5m.onrender.com/api/invoices",
           {
             method: "GET",
 

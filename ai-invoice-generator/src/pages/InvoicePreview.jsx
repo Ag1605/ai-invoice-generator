@@ -55,7 +55,7 @@ function InvoicePreview() {
 
 
         const response = await fetch(
-          `http://localhost:5000/api/invoices/${id}`,
+          `http://https://ai-invoice-generator-0u5m.onrender.com/api/invoices/${id}`,
           {
             method: "GET",
 
@@ -133,9 +133,9 @@ function InvoicePreview() {
 
       const endpoint = isPaid
 
-        ? `http://localhost:5000/api/invoices/${id}/unpay`
+        ? `http://https://ai-invoice-generator-0u5m.onrender.com/api/invoices/${id}/unpay`
 
-        : `http://localhost:5000/api/invoices/${id}/pay`;
+        : `http://https://ai-invoice-generator-0u5m.onrender.com/api/invoices/${id}/pay`;
 
 
       const response = await fetch(
@@ -220,7 +220,7 @@ function InvoicePreview() {
 
 
       const response = await fetch(
-        `http://localhost:5000/api/invoices/${id}`,
+        `http://https://ai-invoice-generator-0u5m.onrender.com/api/invoices/${id}`,
         {
           method: "DELETE",
 
