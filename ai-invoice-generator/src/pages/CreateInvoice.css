@@ -1,0 +1,423 @@
+/* =========================================
+   CREATE INVOICE PAGE
+========================================= */
+
+.create-invoice-page {
+  min-height: 100vh;
+  background: #f6f8fc;
+  color: #111827;
+}
+
+
+/* =========================================
+   HEADER
+========================================= */
+
+.invoice-header {
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 0 7%;
+
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid #e5e7eb;
+
+  position: sticky;
+  top: 0;
+  z-index: 10;
+
+  backdrop-filter: blur(12px);
+}
+
+
+.back-button {
+  border: none;
+  background: transparent;
+
+  color: #2563eb;
+
+  font-size: 15px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: 0.2s;
+}
+
+
+.back-button:hover {
+  transform: translateX(-3px);
+}
+
+
+.header-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  font-size: 20px;
+  font-weight: 700;
+
+  color: #172554;
+}
+
+
+.header-icon {
+  width: 38px;
+  height: 38px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 10px;
+
+  background: #2563eb;
+  color: white;
+
+  font-weight: 700;
+}
+
+
+/* =========================================
+   MAIN CONTAINER
+========================================= */
+
+.invoice-container {
+  width: min(900px, 92%);
+
+  margin: 0 auto;
+
+  padding: 70px 0 100px;
+}
+
+
+/* =========================================
+   HEADING
+========================================= */
+
+.invoice-heading {
+  text-align: center;
+
+  margin-bottom: 45px;
+}
+
+
+.invoice-badge {
+  display: inline-block;
+
+  padding: 8px 16px;
+
+  border-radius: 30px;
+
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+
+  color: #2563eb;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  margin-bottom: 18px;
+}
+
+
+.invoice-heading h1 {
+  margin: 0;
+
+  font-size: clamp(36px, 5vw, 52px);
+
+  line-height: 1.1;
+
+  color: #172554;
+
+  letter-spacing: -1.5px;
+}
+
+
+.invoice-heading p {
+  max-width: 650px;
+
+  margin: 18px auto 0;
+
+  color: #64748b;
+
+  font-size: 17px;
+
+  line-height: 1.7;
+}
+
+
+/* =========================================
+   FORM CARD
+========================================= */
+
+.invoice-form {
+  background: white;
+
+  border: 1px solid #e2e8f0;
+
+  border-radius: 24px;
+
+  padding: 42px;
+
+  box-shadow:
+    0 20px 50px rgba(15, 23, 42, 0.08);
+}
+
+
+/* =========================================
+   SECTIONS
+========================================= */
+
+.form-section {
+  margin-bottom: 38px;
+}
+
+
+.form-section h2 {
+  margin: 0 0 22px;
+
+  font-size: 22px;
+
+  color: #172554;
+}
+
+
+/* =========================================
+   GRID
+========================================= */
+
+.form-grid {
+  display: grid;
+
+  grid-template-columns: 1fr 1fr;
+
+  gap: 22px;
+}
+
+
+/* =========================================
+   FORM GROUP
+========================================= */
+
+.form-group {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 8px;
+}
+
+
+.form-group label {
+  font-size: 14px;
+
+  font-weight: 600;
+
+  color: #334155;
+}
+
+
+.form-group input,
+.form-group textarea {
+  width: 100%;
+
+  box-sizing: border-box;
+
+  padding: 14px 16px;
+
+  border: 1px solid #cbd5e1;
+
+  border-radius: 10px;
+
+  background: #ffffff;
+
+  color: #0f172a;
+
+  font-size: 15px;
+
+  outline: none;
+
+  transition: 0.2s;
+}
+
+
+.form-group textarea {
+  resize: vertical;
+
+  min-height: 120px;
+}
+
+
+.form-group input::placeholder,
+.form-group textarea::placeholder {
+  color: #94a3b8;
+}
+
+
+.form-group input:focus,
+.form-group textarea:focus {
+  border-color: #2563eb;
+
+  box-shadow:
+    0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+
+/* =========================================
+   FULL WIDTH
+========================================= */
+
+.full-width {
+  margin-top: 22px;
+}
+
+
+/* =========================================
+   SUCCESS MESSAGE
+========================================= */
+
+.success-message {
+  padding: 15px 18px;
+
+  margin-bottom: 20px;
+
+  border-radius: 10px;
+
+  background: #ecfdf5;
+
+  border: 1px solid #a7f3d0;
+
+  color: #047857;
+
+  font-size: 14px;
+
+  font-weight: 600;
+}
+
+
+/* =========================================
+   GENERATE BUTTON
+========================================= */
+
+.generate-button {
+  width: 100%;
+
+  padding: 16px 20px;
+
+  border: none;
+
+  border-radius: 12px;
+
+  background: #2563eb;
+
+  color: white;
+
+  font-size: 16px;
+
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition: 0.25s;
+
+  box-shadow:
+    0 8px 20px rgba(37, 99, 235, 0.25);
+}
+
+
+.generate-button:hover {
+  background: #1d4ed8;
+
+  transform: translateY(-2px);
+
+  box-shadow:
+    0 12px 25px rgba(37, 99, 235, 0.3);
+}
+
+
+.generate-button:disabled {
+  background: #94a3b8;
+
+  cursor: not-allowed;
+
+  transform: none;
+
+  box-shadow: none;
+}
+
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 700px) {
+
+  .invoice-header {
+    padding: 0 5%;
+  }
+
+
+  .invoice-container {
+    padding-top: 45px;
+  }
+
+
+  .invoice-form {
+    padding: 25px;
+
+    border-radius: 18px;
+  }
+
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+
+  .invoice-heading h1 {
+    font-size: 38px;
+  }
+
+
+  .invoice-heading p {
+    font-size: 15px;
+  }
+
+}
+/* =========================================
+   BACKEND RESULT
+========================================= */
+
+.backend-result {
+  margin-top: 25px;
+
+  padding: 20px;
+
+  border-radius: 12px;
+
+  background: #f8fafc;
+
+  border: 1px solid #cbd5e1;
+
+  color: #334155;
+}
+
+
+.backend-result h3 {
+  margin: 0 0 12px;
+
+  color: #172554;
+
+  font-size: 17px;
+}
+
+
+.backend-result p {
+  margin: 6px 0;
+
+  font-size: 14px;
+}

@@ -1,0 +1,222 @@
+/* ==========================================
+   LOGIN PAGE
+========================================== */
+
+.login-page {
+  min-height: 100vh;
+
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+
+  background: #f8fafc;
+}
+
+
+/* ==========================================
+   LEFT BRANDING
+========================================== */
+
+.login-brand {
+  min-height: 100vh;
+
+  display: flex;
+  flex-direction: column;
+
+  padding: 40px 70px;
+
+  background:
+    linear-gradient(
+      135deg,
+      #eff6ff 0%,
+      #dbeafe 45%,
+      #f8fafc 100%
+    );
+}
+
+
+/* ==========================================
+   LOGO
+========================================== */
+
+.login-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  font-size: 24px;
+  font-weight: 800;
+
+  color: #172554;
+}
+
+
+.login-logo-box {
+  width: 44px;
+  height: 44px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 11px;
+
+  background: #2563eb;
+
+  color: white;
+
+  font-size: 24px;
+  font-weight: 700;
+
+  box-shadow:
+    0 8px 20px rgba(37, 99, 235, 0.25);
+}
+
+
+/* ==========================================
+   BRAND CONTENT
+========================================== */
+
+.login-brand-content {
+  max-width: 550px;
+
+  margin: auto 0;
+}
+
+
+.login-badge {
+  display: inline-block;
+
+  padding: 8px 14px;
+
+  margin-bottom: 25px;
+
+  border-radius: 999px;
+
+  background: #dbeafe;
+
+  color: #2563eb;
+
+  font-size: 14px;
+  font-weight: 600;
+}
+
+
+.login-brand-content h1 {
+  margin: 0;
+
+  font-size: clamp(48px, 5vw, 72px);
+
+  line-height: 1.05;
+
+  letter-spacing: -2px;
+
+  color: #0f172a;
+}
+
+
+.login-brand-content h1 span {
+  color: #2563eb;
+}
+
+
+.login-brand-content p {
+  max-width: 500px;
+
+  margin-top: 25px;
+
+  font-size: 18px;
+
+  line-height: 1.7;
+
+  color: #64748b;
+}
+
+
+/* ==========================================
+   FOOTER
+========================================== */
+
+.login-footer {
+  color: #94a3b8;
+
+  font-size: 14px;
+}
+
+
+/* ==========================================
+   RIGHT SIDE
+========================================== */
+
+.login-form-container {
+  min-height: 100vh;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 40px;
+}
+
+
+.login-form-content {
+  width: 100%;
+  max-width: 440px;
+
+  padding: 20px;
+}
+
+
+/* ==========================================
+   MOBILE LOGO
+========================================== */
+
+.mobile-login-logo {
+  display: none;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 10px;
+
+  margin-bottom: 20px;
+
+  font-size: 22px;
+  font-weight: 800;
+
+  color: #172554;
+}
+
+
+/* ==========================================
+   MOBILE
+========================================== */
+
+@media (max-width: 900px) {
+
+  .login-page {
+    grid-template-columns: 1fr;
+  }
+
+
+  .login-brand {
+    display: none;
+  }
+
+
+  .login-form-container {
+    min-height: 100vh;
+
+    padding: 20px;
+  }
+
+
+  .login-form-content {
+    max-width: 430px;
+  }
+
+
+  .mobile-login-logo {
+    display: flex;
+  }
+
+}
