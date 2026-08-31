@@ -40,6 +40,11 @@ console.log(
   !!process.env.GEMINI_API_KEY
 );
 
+console.log(
+  "Resend API Key loaded:",
+  !!process.env.RESEND_API_KEY
+);
+
 
 // ==========================================
 // CREATE EXPRESS APP
@@ -52,8 +57,13 @@ const app = express();
 // CORS CONFIGURATION
 // ==========================================
 
+// Local frontend
+// Production frontend
+// Vercel preview deployments
+
 const allowedOrigins = [
   "http://localhost:5173",
+  "http://localhost:5174",
   "https://ai-invoice-generator-ivory.vercel.app"
 ];
 
@@ -61,18 +71,48 @@ app.use(
   cors({
     origin: function (origin, callback) {
 
-      // Allow requests without an origin
-      // Example: Postman or server-to-server requests
+      // ==========================================
+      // ALLOW REQUESTS WITHOUT ORIGIN
+      // ==========================================
+      // Useful for Postman and server-to-server
+      // requests.
+
       if (!origin) {
         return callback(null, true);
       }
 
-      // Allow only known frontend URLs
+
+      // ==========================================
+      // ALLOW KNOWN FRONTEND URLS
+      // ==========================================
+
       if (allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
 
-      // Block unknown origins
+
+      // ==========================================
+      // ALLOW VERCEL PREVIEW DEPLOYMENTS
+      // ==========================================
+
+      if (
+        /^https:\/\/ai-invoice-generator-[a-z0-9-]+\.vercel\.app$/.test(
+          origin
+        )
+      ) {
+        return callback(null, true);
+      }
+
+
+      // ==========================================
+      // BLOCK UNKNOWN ORIGINS
+      // ==========================================
+
+      console.log(
+        "CORS blocked origin:",
+        origin
+      );
+
       return callback(
         new Error("Not allowed by CORS")
       );
@@ -109,26 +149,45 @@ app.use(
 // API ROUTES
 // ==========================================
 
-// AI routes
+// ------------------------------------------
+// AI
+// ------------------------------------------
+
 app.use(
   "/api/ai",
   aiRoutes
 );
 
-// Invoice routes
+
+// ------------------------------------------
+// INVOICES
+// ------------------------------------------
+
 app.use(
   "/api/invoices",
   invoiceRoutes
 );
 
-// Authentication routes
+
+// ------------------------------------------
+// AUTHENTICATION
+// ------------------------------------------
+
 app.use(
   "/api/auth",
   authRoutes
 );
 
-// Email routes
-// This makes POST /api/email/send available
+
+// ------------------------------------------
+// EMAIL
+// ------------------------------------------
+// This makes:
+//
+// POST /api/email/send
+//
+// available to the frontend.
+
 app.use(
   "/api/email",
   emailRoutes
@@ -188,7 +247,8 @@ app.use((error, req, res, next) => {
 // PORT
 // ==========================================
 
-const PORT = process.env.PORT || 5000;
+const PORT =
+  process.env.PORT || 5000;
 
 
 // ==========================================
@@ -236,7 +296,6 @@ const startServer = async () => {
 
     // Stop application if MongoDB fails
     process.exit(1);
-
   }
 
 };
