@@ -32,6 +32,8 @@ function InvoicePreview() {
 
   const [deleting, setDeleting] = useState(false);
 
+  const [sendingEmail, setSendingEmail] = useState(false);
+
 
   // ==========================================
   // FETCH INVOICE
@@ -186,6 +188,58 @@ function InvoicePreview() {
 
     }
 
+  };
+
+
+  // ==========================================
+  // SEND INVOICE EMAIL
+  // ==========================================
+
+  const handleSendEmail = async () => {
+    if (!invoice) {
+      return;
+    }
+
+    if (!invoice.clientEmail) {
+      alert("Client email is missing.");
+      return;
+    }
+
+    try {
+      setSendingEmail(true);
+
+      const token = await getToken();
+
+      const response = await fetch(
+        `${API_URL}/api/email/send`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            invoiceId: id,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        alert("Invoice email sent successfully!");
+      } else {
+        alert(
+          data.message ||
+          "Failed to send invoice email."
+        );
+      }
+    } catch (error) {
+      console.error("Send email error:", error);
+      alert("Cannot connect to backend.");
+    } finally {
+      setSendingEmail(false);
+    }
   };
 
 
@@ -625,6 +679,19 @@ function InvoicePreview() {
 
           </button>
 
+
+          {/* SEND EMAIL */}
+
+          <button
+            type="button"
+            className="print-invoice-btn"
+            onClick={handleSendEmail}
+            disabled={sendingEmail}
+          >
+            {sendingEmail
+              ? "Sending..."
+              : "📧 Send Invoice"}
+          </button>
 
           {/* PDF */}
 

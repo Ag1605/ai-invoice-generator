@@ -7,7 +7,7 @@ import { clerkMiddleware } from "@clerk/express";
 import aiRoutes from "./routes/aiRoutes.js";
 import invoiceRoutes from "./routes/invoiceRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
-
+import emailRoutes from "./routes/emailRoutes.js";
 
 // ==========================================
 // LOAD ENVIRONMENT VARIABLES
@@ -106,22 +106,32 @@ app.use(
 
 
 // ==========================================
-// ROUTES
+// API ROUTES
 // ==========================================
 
+// AI routes
 app.use(
   "/api/ai",
   aiRoutes
 );
 
+// Invoice routes
 app.use(
   "/api/invoices",
   invoiceRoutes
 );
 
+// Authentication routes
 app.use(
   "/api/auth",
   authRoutes
+);
+
+// Email routes
+// This makes POST /api/email/send available
+app.use(
+  "/api/email",
+  emailRoutes
 );
 
 

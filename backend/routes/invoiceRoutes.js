@@ -1,311 +1,153 @@
 import express from "express";
+import mongoose from "mongoose";
 import { getAuth } from "@clerk/express";
-
 import Invoice from "../models/Invoice.js";
 
 const router = express.Router();
 
+function getUserId(req) {
+  return getAuth(req).userId;
+}
 
-// ==========================================
+function sendUnauthorized(res) {
+  return res.status(401).json({
+    success: false,
+    message: "Unauthorized. Please login.",
+  });
+}
+
 // GET ALL INVOICES
-// ==========================================
-
 router.get("/", async (req, res) => {
-
   try {
+    const userId = getUserId(req);
+    if (!userId) return sendUnauthorized(res);
 
-    const { userId } = getAuth(req);
+    const invoices = await Invoice.find({ userId }).sort({ createdAt: -1 });
 
-    // Check login
-    if (!userId) {
-
-      return res.status(401).json({
-        success: false,
-        message: "Unauthorized. Please login.",
-      });
-
-    }
-
-    // Get only invoices belonging to
-    // the currently logged-in user
-    const invoices = await Invoice.find({
-      userId: userId,
-    }).sort({
-      createdAt: -1,
-    });
-
-    return res.json({
-
-      success: true,
-
-      count: invoices.length,
-
-      invoices,
-
-    });
-
+    return res.json({ success: true, count: invoices.length, invoices });
   } catch (error) {
-
-    console.error(
-      "Error fetching invoices:",
-      error
-    );
-
+    console.error("Error fetching invoices:", error);
     return res.status(500).json({
-
       success: false,
-
       message: "Failed to fetch invoices",
-
       error: error.message,
-
     });
-
   }
-
 });
 
-
-// ==========================================
 // GET SINGLE INVOICE
-// ==========================================
-
 router.get("/:id", async (req, res) => {
-
   try {
+    const userId = getUserId(req);
+    if (!userId) return sendUnauthorized(res);
 
-    const { userId } = getAuth(req);
-
-    // Check login
-    if (!userId) {
-
-      return res.status(401).json({
-
-        success: false,
-
-        message: "Unauthorized. Please login.",
-
-      });
-
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: "Invalid invoice ID" });
     }
 
-    // Find invoice belonging to
-    // current logged-in user
-    const invoice = await Invoice.findOne({
+    const invoice = await Invoice.findOne({ _id: req.params.id, userId });
 
-      _id: req.params.id,
-
-      userId: userId,
-
-    });
-
-    // Invoice not found
     if (!invoice) {
-
-      return res.status(404).json({
-
-        success: false,
-
-        message: "Invoice not found",
-
-      });
-
+      return res.status(404).json({ success: false, message: "Invoice not found" });
     }
 
-    return res.json({
-
-      success: true,
-
-      invoice,
-
-    });
-
+    return res.json({ success: true, invoice });
   } catch (error) {
-
-    console.error(
-      "Error fetching invoice:",
-      error
-    );
-
+    console.error("Error fetching invoice:", error);
     return res.status(500).json({
-
       success: false,
-
       message: "Failed to fetch invoice",
-
       error: error.message,
-
     });
-
   }
-
 });
 
-
-// ==========================================
 // UPDATE INVOICE
-// ==========================================
-
+// Accepts both the current frontend names (discountPercent/taxPercent)
+// and the older names (discountRate/taxRate) so old invoices/code do not break.
 router.put("/:id", async (req, res) => {
-
   try {
+    const userId = getUserId(req);
+    if (!userId) return sendUnauthorized(res);
 
-    console.log("=================================");
-    console.log("UPDATE INVOICE REQUEST");
-    console.log("=================================");
-
-
-    // ==========================================
-    // GET CLERK USER
-    // ==========================================
-
-    const { userId } = getAuth(req);
-
-    console.log(
-      "Clerk user ID:",
-      userId
-    );
-
-    console.log(
-      "Invoice ID:",
-      req.params.id
-    );
-
-
-    // ==========================================
-    // CHECK LOGIN
-    // ==========================================
-
-    if (!userId) {
-
-      return res.status(401).json({
-
-        success: false,
-
-        message: "Unauthorized. Please login.",
-
-      });
-
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: "Invalid invoice ID" });
     }
 
+    // Allow the status button to use this same endpoint as well.
+    if (
+      req.body.status &&
+      !req.body.clientName &&
+      !req.body.amount &&
+      !req.body.invoiceNumber
+    ) {
+      if (!["Pending", "Paid", "Overdue"].includes(req.body.status)) {
+        return res.status(400).json({ success: false, message: "Invalid invoice status" });
+      }
 
-    // ==========================================
-    // GET DATA
-    // ==========================================
+      const statusUpdated = await Invoice.findOneAndUpdate(
+        { _id: req.params.id, userId },
+        { status: req.body.status },
+        { new: true, runValidators: true }
+      );
+
+      if (!statusUpdated) {
+        return res.status(404).json({ success: false, message: "Invoice not found" });
+      }
+
+      return res.json({
+        success: true,
+        message: "Invoice status updated successfully",
+        invoice: statusUpdated,
+      });
+    }
 
     const {
-
       clientName,
-
       clientEmail,
-
       businessName,
-
       invoiceNumber,
-
       invoiceDate,
-
       dueDate,
-
       description,
-
       amount,
-
     } = req.body;
 
-
-    // ==========================================
-    // VALIDATION
-    // ==========================================
-
     if (
-
       !clientName ||
-
       !clientEmail ||
-
       !businessName ||
-
       !invoiceNumber ||
-
       !invoiceDate ||
-
       !dueDate ||
-
       !description ||
-
-      !amount
-
+      amount === undefined ||
+      amount === null ||
+      amount === ""
     ) {
-
       return res.status(400).json({
-
         success: false,
-
         message: "Please fill in all invoice fields",
-
       });
-
     }
-
-
-    // ==========================================
-    // CONVERT AMOUNT
-    // ==========================================
 
     const numericAmount = Number(amount);
+    const rawDiscount = req.body.discountPercent ?? req.body.discountRate ?? 0;
+    const rawTax = req.body.taxPercent ?? req.body.taxRate ?? 0;
+    const numericDiscountPercent = Number(rawDiscount);
+    const numericTaxPercent = Number(rawTax);
 
-
-    if (
-
-      isNaN(numericAmount) ||
-
-      numericAmount <= 0
-
-    ) {
-
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
       return res.status(400).json({
-
         success: false,
-
-        message:
-          "Amount must be a valid number greater than 0",
-
+        message: "Amount must be a valid number greater than 0",
       });
-
     }
 
-
-    // ==========================================
-    // CREATE UPDATED ITEM
-    // ==========================================
-
-    const items = [
-
-      {
-
-        description: description,
-
-        quantity: 1,
-
-        price: numericAmount,
-
-      },
-
-    ];
-
-
-    // ==========================================
-    // VALIDATE TAX + DISCOUNT
-    // ==========================================
-
-    const numericDiscountRate = Number(discountRate);
-    const numericTaxRate = Number(taxRate);
-
     if (
-      !Number.isFinite(numericDiscountRate) ||
-      numericDiscountRate < 0 ||
-      numericDiscountRate > 100
+      !Number.isFinite(numericDiscountPercent) ||
+      numericDiscountPercent < 0 ||
+      numericDiscountPercent > 100
     ) {
       return res.status(400).json({
         success: false,
@@ -314,9 +156,9 @@ router.put("/:id", async (req, res) => {
     }
 
     if (
-      !Number.isFinite(numericTaxRate) ||
-      numericTaxRate < 0 ||
-      numericTaxRate > 100
+      !Number.isFinite(numericTaxPercent) ||
+      numericTaxPercent < 0 ||
+      numericTaxPercent > 100
     ) {
       return res.status(400).json({
         success: false,
@@ -324,524 +166,151 @@ router.put("/:id", async (req, res) => {
       });
     }
 
-    // ==========================================
-    // CALCULATE TOTALS
-    // ==========================================
-
-    const subtotal = numericAmount;
-
-    const discountAmount = Number(
-      ((subtotal * numericDiscountRate) / 100).toFixed(2)
+    const subtotal = Number(numericAmount.toFixed(2));
+    const discount = Number(
+      ((subtotal * numericDiscountPercent) / 100).toFixed(2)
     );
-
-    const taxableAmount =
-      subtotal - discountAmount;
-
-    const taxAmount = Number(
-      ((taxableAmount * numericTaxRate) / 100).toFixed(2)
+    const taxableAmount = Number((subtotal - discount).toFixed(2));
+    const tax = Number(
+      ((taxableAmount * numericTaxPercent) / 100).toFixed(2)
     );
+    const total = Number((taxableAmount + tax).toFixed(2));
 
-    const tax = taxAmount;
+    const items = [
+      {
+        description,
+        quantity: 1,
+        price: subtotal,
+      },
+    ];
 
-    const total = Number(
-      (taxableAmount + taxAmount).toFixed(2)
+    const updatedInvoice = await Invoice.findOneAndUpdate(
+      { _id: req.params.id, userId },
+      {
+        clientName,
+        clientEmail,
+        businessName,
+        invoiceNumber,
+        invoiceDate,
+        dueDate,
+        description,
+        items,
+        subtotal,
+        discountPercent: numericDiscountPercent,
+        discount,
+        taxPercent: numericTaxPercent,
+        tax,
+        total,
+      },
+      { new: true, runValidators: true }
     );
-
-
-    // ==========================================
-    // UPDATE INVOICE
-    // ==========================================
-
-    const updatedInvoice =
-      await Invoice.findOneAndUpdate(
-
-        {
-
-          _id: req.params.id,
-
-          userId: userId,
-
-        },
-
-        {
-
-          clientName,
-
-          clientEmail,
-
-          businessName,
-
-          invoiceNumber,
-
-          invoiceDate,
-
-          dueDate,
-
-          description,
-
-          items,
-
-          subtotal,
-
-          discountRate: numericDiscountRate,
-
-          discountAmount,
-
-          taxRate: numericTaxRate,
-
-          taxAmount,
-
-          tax,
-
-          total,
-
-        },
-
-        {
-
-          new: true,
-
-          runValidators: true,
-
-        }
-
-      );
-
-
-    // ==========================================
-    // NOT FOUND
-    // ==========================================
 
     if (!updatedInvoice) {
-
       return res.status(404).json({
-
         success: false,
-
         message: "Invoice not found",
-
       });
-
     }
 
-
-    // ==========================================
-    // SUCCESS
-    // ==========================================
-
-    console.log(
-      "Invoice updated successfully:",
-      updatedInvoice._id
-    );
-
+    console.log("Invoice updated successfully:", updatedInvoice._id);
 
     return res.json({
-
       success: true,
-
       message: "Invoice updated successfully",
-
       invoice: updatedInvoice,
-
     });
-
   } catch (error) {
-
-    console.error(
-      "Error updating invoice:",
-      error
-    );
-
+    console.error("Error updating invoice:", error);
     return res.status(500).json({
-
       success: false,
-
       message: "Failed to update invoice",
-
       error: error.message,
-
     });
-
   }
-
 });
 
-
-// ==========================================
-// MARK INVOICE AS PAID
-// ==========================================
-
+// MARK AS PAID
 router.patch("/:id/pay", async (req, res) => {
-
   try {
+    const userId = getUserId(req);
+    if (!userId) return sendUnauthorized(res);
 
-    console.log("=================================");
-    console.log("MARK INVOICE AS PAID");
-    console.log("=================================");
-
-
-    // ==========================================
-    // GET CLERK USER
-    // ==========================================
-
-    const { userId } = getAuth(req);
-
-    console.log(
-      "Clerk user ID:",
-      userId
+    const invoice = await Invoice.findOneAndUpdate(
+      { _id: req.params.id, userId },
+      { status: "Paid" },
+      { new: true, runValidators: true }
     );
-
-    console.log(
-      "Invoice ID:",
-      req.params.id
-    );
-
-
-    // ==========================================
-    // CHECK LOGIN
-    // ==========================================
-
-    if (!userId) {
-
-      return res.status(401).json({
-
-        success: false,
-
-        message: "Unauthorized. Please login.",
-
-      });
-
-    }
-
-
-    // ==========================================
-    // UPDATE STATUS TO PAID
-    // ==========================================
-
-    const invoice =
-      await Invoice.findOneAndUpdate(
-
-        {
-
-          _id: req.params.id,
-
-          userId: userId,
-
-        },
-
-        {
-
-          status: "Paid",
-
-        },
-
-        {
-
-          new: true,
-
-          runValidators: true,
-
-        }
-
-      );
-
-
-    // ==========================================
-    // NOT FOUND
-    // ==========================================
 
     if (!invoice) {
-
-      return res.status(404).json({
-
-        success: false,
-
-        message: "Invoice not found",
-
-      });
-
+      return res.status(404).json({ success: false, message: "Invoice not found" });
     }
 
-
-    // ==========================================
-    // SUCCESS
-    // ==========================================
-
-    console.log(
-      "Invoice marked as paid:",
-      invoice._id
-    );
-
-
-    return res.json({
-
-      success: true,
-
-      message: "Invoice marked as paid",
-
-      invoice,
-
-    });
-
+    return res.json({ success: true, message: "Invoice marked as paid", invoice });
   } catch (error) {
-
-    console.error(
-      "Error marking invoice as paid:",
-      error
-    );
-
+    console.error("Error marking invoice as paid:", error);
     return res.status(500).json({
-
       success: false,
-
       message: "Failed to mark invoice as paid",
-
       error: error.message,
-
     });
-
   }
-
 });
 
-
-// ==========================================
-// MARK INVOICE AS PENDING
-// ==========================================
-
+// MARK AS PENDING
 router.patch("/:id/unpay", async (req, res) => {
-
   try {
+    const userId = getUserId(req);
+    if (!userId) return sendUnauthorized(res);
 
-    console.log("=================================");
-    console.log("MARK INVOICE AS PENDING");
-    console.log("=================================");
-
-
-    // ==========================================
-    // GET CLERK USER
-    // ==========================================
-
-    const { userId } = getAuth(req);
-
-    console.log(
-      "Clerk user ID:",
-      userId
+    const invoice = await Invoice.findOneAndUpdate(
+      { _id: req.params.id, userId },
+      { status: "Pending" },
+      { new: true, runValidators: true }
     );
-
-    console.log(
-      "Invoice ID:",
-      req.params.id
-    );
-
-
-    // ==========================================
-    // CHECK LOGIN
-    // ==========================================
-
-    if (!userId) {
-
-      return res.status(401).json({
-
-        success: false,
-
-        message: "Unauthorized. Please login.",
-
-      });
-
-    }
-
-
-    // ==========================================
-    // UPDATE STATUS TO PENDING
-    // ==========================================
-
-    const invoice =
-      await Invoice.findOneAndUpdate(
-
-        {
-
-          _id: req.params.id,
-
-          userId: userId,
-
-        },
-
-        {
-
-          status: "Pending",
-
-        },
-
-        {
-
-          new: true,
-
-          runValidators: true,
-
-        }
-
-      );
-
-
-    // ==========================================
-    // NOT FOUND
-    // ==========================================
 
     if (!invoice) {
-
-      return res.status(404).json({
-
-        success: false,
-
-        message: "Invoice not found",
-
-      });
-
+      return res.status(404).json({ success: false, message: "Invoice not found" });
     }
 
-
-    // ==========================================
-    // SUCCESS
-    // ==========================================
-
-    console.log(
-      "Invoice marked as pending:",
-      invoice._id
-    );
-
-
-    return res.json({
-
-      success: true,
-
-      message: "Invoice marked as pending",
-
-      invoice,
-
-    });
-
+    return res.json({ success: true, message: "Invoice marked as pending", invoice });
   } catch (error) {
-
-    console.error(
-      "Error marking invoice as pending:",
-      error
-    );
-
+    console.error("Error marking invoice as pending:", error);
     return res.status(500).json({
-
       success: false,
-
       message: "Failed to mark invoice as pending",
-
       error: error.message,
-
     });
-
   }
-
 });
 
-
-// ==========================================
 // DELETE INVOICE
-// ==========================================
-
 router.delete("/:id", async (req, res) => {
-
   try {
+    const userId = getUserId(req);
+    if (!userId) return sendUnauthorized(res);
 
-    const { userId } = getAuth(req);
-
-
-    // ==========================================
-    // CHECK LOGIN
-    // ==========================================
-
-    if (!userId) {
-
-      return res.status(401).json({
-
-        success: false,
-
-        message: "Unauthorized. Please login.",
-
-      });
-
-    }
-
-
-    // ==========================================
-    // DELETE ONLY USER'S INVOICE
-    // ==========================================
-
-    const deletedInvoice =
-      await Invoice.findOneAndDelete({
-
-        _id: req.params.id,
-
-        userId: userId,
-
-      });
-
-
-    // ==========================================
-    // NOT FOUND
-    // ==========================================
+    const deletedInvoice = await Invoice.findOneAndDelete({
+      _id: req.params.id,
+      userId,
+    });
 
     if (!deletedInvoice) {
-
-      return res.status(404).json({
-
-        success: false,
-
-        message: "Invoice not found",
-
-      });
-
+      return res.status(404).json({ success: false, message: "Invoice not found" });
     }
 
-
-    // ==========================================
-    // SUCCESS
-    // ==========================================
-
-    console.log(
-      "Invoice deleted successfully:",
-      deletedInvoice._id
-    );
-
-
     return res.json({
-
       success: true,
-
       message: "Invoice deleted successfully",
-
       invoiceId: deletedInvoice._id,
-
     });
-
   } catch (error) {
-
-    console.error(
-      "Error deleting invoice:",
-      error
-    );
-
+    console.error("Error deleting invoice:", error);
     return res.status(500).json({
-
       success: false,
-
       message: "Failed to delete invoice",
-
       error: error.message,
-
     });
-
   }
-
 });
-
 
 export default router;
