@@ -24,6 +24,8 @@ function CreateInvoice() {
     dueDate: "",
     description: "",
     amount: "",
+    discountRate: "0",
+    taxRate: "0",
   });
 
   const [loading, setLoading] = useState(false);
@@ -120,6 +122,10 @@ function CreateInvoice() {
               "",
 
             amount: invoiceAmount ?? "",
+            discountRate:
+              invoice.discountRate ?? 0,
+            taxRate:
+              invoice.taxRate ?? 0,
           });
         } else {
           setError(
@@ -309,6 +315,49 @@ function CreateInvoice() {
       </div>
     );
   }
+
+  // ==========================================
+  // LIVE TOTAL PREVIEW
+  // ==========================================
+
+  const amountNumber = Number(formData.amount) || 0;
+  const discountRateNumber =
+    Math.min(
+      100,
+      Math.max(
+        0,
+        Number(formData.discountRate) || 0
+      )
+    );
+  const taxRateNumber =
+    Math.min(
+      100,
+      Math.max(
+        0,
+        Number(formData.taxRate) || 0
+      )
+    );
+
+  const discountAmount =
+    Number(
+      ((amountNumber * discountRateNumber) / 100)
+        .toFixed(2)
+    );
+
+  const taxableAmount =
+    Math.max(0, amountNumber - discountAmount);
+
+  const taxAmount =
+    Number(
+      ((taxableAmount * taxRateNumber) / 100)
+        .toFixed(2)
+    );
+
+  const finalTotal =
+    Number(
+      (taxableAmount + taxAmount)
+        .toFixed(2)
+    );
 
   // ==========================================
   // RENDER
@@ -576,6 +625,104 @@ function CreateInvoice() {
                 min="1"
                 required
               />
+
+            </div>
+
+            {/* ==========================================
+                TAX + DISCOUNT
+            ========================================== */}
+
+            <div className="form-grid totals-input-grid">
+
+              <div className="form-group">
+
+                <label>
+                  Discount (%)
+                </label>
+
+                <input
+                  type="number"
+                  name="discountRate"
+                  value={formData.discountRate}
+                  onChange={handleChange}
+                  placeholder="10"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                />
+
+              </div>
+
+              <div className="form-group">
+
+                <label>
+                  Tax / GST (%)
+                </label>
+
+                <input
+                  type="number"
+                  name="taxRate"
+                  value={formData.taxRate}
+                  onChange={handleChange}
+                  placeholder="18"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                />
+
+              </div>
+
+            </div>
+
+            {/* ==========================================
+                TOTAL PREVIEW
+            ========================================== */}
+
+            <div className="invoice-calculation-preview">
+
+              <div>
+                <span>Subtotal</span>
+                <strong>
+                  ₹{amountNumber.toLocaleString("en-IN", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </strong>
+              </div>
+
+              <div>
+                <span>
+                  Discount ({discountRateNumber}%)
+                </span>
+                <strong>
+                  -₹{discountAmount.toLocaleString("en-IN", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </strong>
+              </div>
+
+              <div>
+                <span>
+                  Tax ({taxRateNumber}%)
+                </span>
+                <strong>
+                  ₹{taxAmount.toLocaleString("en-IN", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </strong>
+              </div>
+
+              <div className="calculation-total">
+                <span>Total</span>
+                <strong>
+                  ₹{finalTotal.toLocaleString("en-IN", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </strong>
+              </div>
 
             </div>
 

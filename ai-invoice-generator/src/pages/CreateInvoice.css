@@ -421,3 +421,46 @@
 
   font-size: 14px;
 }
+
+/* =========================================
+   TAX + DISCOUNT
+========================================= */
+
+.totals-input-grid {
+  margin-top: 22px;
+}
+
+.invoice-calculation-preview {
+  margin-top: 25px;
+  padding: 22px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.invoice-calculation-preview > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 8px 0;
+  color: #475569;
+  font-size: 14px;
+}
+
+.invoice-calculation-preview strong {
+  color: #172554;
+}
+
+.invoice-calculation-preview .calculation-total {
+  margin-top: 10px;
+  padding-top: 15px;
+  border-top: 1px solid #cbd5e1;
+  font-size: 16px;
+  color: #172554;
+}
+
+.invoice-calculation-preview .calculation-total strong {
+  font-size: 22px;
+  color: #2563eb;
+}

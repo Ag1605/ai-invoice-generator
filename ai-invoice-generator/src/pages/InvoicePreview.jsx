@@ -135,9 +135,9 @@ function InvoicePreview() {
 
       const endpoint = isPaid
 
-        ? `https://ai-invoice-generator-0u5m.onrender.com/api/invoices/${id}/unpay`
+        ? `${API_URL}/api/invoices/${id}/unpay`
 
-        : `https://ai-invoice-generator-0u5m.onrender.com/api/invoices/${id}/pay`;
+        : `${API_URL}/api/invoices/${id}/pay`;
 
 
       const response = await fetch(
@@ -465,6 +465,11 @@ function InvoicePreview() {
     aiContent,
 
     status,
+    subtotal,
+    discountRate,
+    discountAmount,
+    taxRate,
+    taxAmount,
 
   } = invoice;
 
@@ -478,6 +483,48 @@ function InvoicePreview() {
       amount ||
       invoice.total ||
       0
+    );
+
+  const invoiceSubtotal =
+    Number(
+      subtotal ??
+      invoiceAmount
+    );
+
+  const invoiceDiscountRate =
+    Number(discountRate || 0);
+
+  const invoiceDiscountAmount =
+    Number(
+      discountAmount ??
+      (
+        invoiceSubtotal *
+        invoiceDiscountRate /
+        100
+      )
+    );
+
+  const invoiceTaxRate =
+    Number(taxRate || 0);
+
+  const invoiceTaxAmount =
+    Number(
+      taxAmount ??
+      (
+        (invoiceSubtotal - invoiceDiscountAmount) *
+        invoiceTaxRate /
+        100
+      )
+    );
+
+  const invoiceTotal =
+    Number(
+      invoice.total ??
+      (
+        invoiceSubtotal -
+        invoiceDiscountAmount +
+        invoiceTaxAmount
+      )
     );
 
 

@@ -6,14 +6,11 @@ const invoiceSchema = new mongoose.Schema(
     // CLERK USER ID
     // ==========================================
 
-    // This connects the invoice to the
-    // currently logged-in Clerk user.
     userId: {
       type: String,
       required: true,
       index: true,
     },
-
 
     // ==========================================
     // BUSINESS DETAILS
@@ -34,7 +31,6 @@ const invoiceSchema = new mongoose.Schema(
       default: "",
     },
 
-
     // ==========================================
     // CLIENT DETAILS
     // ==========================================
@@ -54,7 +50,6 @@ const invoiceSchema = new mongoose.Schema(
       default: "",
     },
 
-
     // ==========================================
     // INVOICE DETAILS
     // ==========================================
@@ -73,7 +68,6 @@ const invoiceSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
-
 
     // ==========================================
     // INVOICE ITEMS
@@ -99,7 +93,6 @@ const invoiceSchema = new mongoose.Schema(
       },
     ],
 
-
     // ==========================================
     // TOTALS
     // ==========================================
@@ -110,36 +103,68 @@ const invoiceSchema = new mongoose.Schema(
       default: 0,
     },
 
+    // Discount percentage
+    discountRate: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 100,
+    },
+
+    // Actual discount amount
+    discountAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    // Tax/GST percentage
+    taxRate: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 100,
+    },
+
+    // Actual tax amount
+    taxAmount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    // Keep old tax field for compatibility
     tax: {
       type: Number,
       required: true,
       default: 0,
     },
 
+    // Final invoice amount
     total: {
       type: Number,
       required: true,
       default: 0,
     },
-// ==========================================
-// INVOICE STATUS
-// ==========================================
-
-status: {
-  type: String,
-  enum: ["Pending", "Paid", "Overdue"],
-  default: "Pending",
-},
 
     // ==========================================
-    // OLD DESCRIPTION
+    // INVOICE STATUS
+    // ==========================================
+
+    status: {
+      type: String,
+      enum: ["Pending", "Paid", "Overdue"],
+      default: "Pending",
+    },
+
+    // ==========================================
+    // DESCRIPTION
     // ==========================================
 
     description: {
       type: String,
       default: "",
     },
-
 
     // ==========================================
     // AI CONTENT

@@ -296,14 +296,56 @@ router.put("/:id", async (req, res) => {
 
 
     // ==========================================
+    // VALIDATE TAX + DISCOUNT
+    // ==========================================
+
+    const numericDiscountRate = Number(discountRate);
+    const numericTaxRate = Number(taxRate);
+
+    if (
+      !Number.isFinite(numericDiscountRate) ||
+      numericDiscountRate < 0 ||
+      numericDiscountRate > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Discount must be between 0 and 100%",
+      });
+    }
+
+    if (
+      !Number.isFinite(numericTaxRate) ||
+      numericTaxRate < 0 ||
+      numericTaxRate > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Tax must be between 0 and 100%",
+      });
+    }
+
+    // ==========================================
     // CALCULATE TOTALS
     // ==========================================
 
     const subtotal = numericAmount;
 
-    const tax = 0;
+    const discountAmount = Number(
+      ((subtotal * numericDiscountRate) / 100).toFixed(2)
+    );
 
-    const total = subtotal + tax;
+    const taxableAmount =
+      subtotal - discountAmount;
+
+    const taxAmount = Number(
+      ((taxableAmount * numericTaxRate) / 100).toFixed(2)
+    );
+
+    const tax = taxAmount;
+
+    const total = Number(
+      (taxableAmount + taxAmount).toFixed(2)
+    );
 
 
     // ==========================================
@@ -340,6 +382,14 @@ router.put("/:id", async (req, res) => {
           items,
 
           subtotal,
+
+          discountRate: numericDiscountRate,
+
+          discountAmount,
+
+          taxRate: numericTaxRate,
+
+          taxAmount,
 
           tax,
 

@@ -9,7 +9,6 @@ dotenv.config();
 
 const router = express.Router();
 
-
 // ==========================================
 // GEMINI CLIENT
 // ==========================================
@@ -18,36 +17,26 @@ const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
 });
 
-
 // ==========================================
 // TEST ROUTE
 // ==========================================
 
 router.get("/test", (req, res) => {
-
   res.json({
-
     success: true,
-
     message: "AI route is working",
-
   });
-
 });
-
 
 // ==========================================
 // GENERATE + SAVE INVOICE
 // ==========================================
 
 router.post("/generate", async (req, res) => {
-
   try {
-
     console.log("=================================");
-    console.log("Invoice request received");
+    console.log("INVOICE REQUEST RECEIVED");
     console.log("=================================");
-
 
     // ==========================================
     // GET CLERK USER
@@ -55,135 +44,134 @@ router.post("/generate", async (req, res) => {
 
     const { userId } = getAuth(req);
 
-
-    console.log(
-      "Clerk user ID:",
-      userId
-    );
-
-
-    // ==========================================
-    // CHECK LOGIN
-    // ==========================================
+    console.log("Clerk user ID:", userId);
 
     if (!userId) {
-
       return res.status(401).json({
-
         success: false,
-
         message: "Unauthorized. Please login.",
-
       });
-
     }
 
-
     // ==========================================
-    // GET DATA FROM FRONTEND
+    // GET DATA
     // ==========================================
 
     const {
-
       clientName,
-
       clientEmail,
-
       businessName,
-
       invoiceNumber,
-
       invoiceDate,
-
       dueDate,
-
       description,
-
       amount,
-
+      discountRate,
+      taxRate,
     } = req.body;
 
+    console.log("Invoice data received:", {
+      clientName,
+      clientEmail,
+      businessName,
+      invoiceNumber,
+      amount,
+      discountRate,
+      taxRate,
+    });
 
     // ==========================================
     // VALIDATION
     // ==========================================
 
     if (
-
       !clientName ||
-
       !clientEmail ||
-
       !businessName ||
-
       !invoiceNumber ||
-
       !invoiceDate ||
-
       !dueDate ||
-
       !description ||
-
-      !amount
-
+      amount === undefined ||
+      amount === null ||
+      amount === ""
     ) {
-
       return res.status(400).json({
-
         success: false,
-
         message: "Please fill in all invoice fields",
-
       });
-
     }
 
-
     // ==========================================
-    // CONVERT AMOUNT
+    // CONVERT VALUES
     // ==========================================
 
     const numericAmount = Number(amount);
 
+    const numericDiscountRate =
+      Number(discountRate) || 0;
+
+    const numericTaxRate =
+      Number(taxRate) || 0;
+
+    // ==========================================
+    // VALIDATE AMOUNT
+    // ==========================================
 
     if (
-
       isNaN(numericAmount) ||
-
       numericAmount <= 0
-
     ) {
-
       return res.status(400).json({
-
         success: false,
-
         message:
           "Amount must be a valid number greater than 0",
-
       });
-
     }
 
+    // ==========================================
+    // VALIDATE DISCOUNT
+    // ==========================================
+
+    if (
+      isNaN(numericDiscountRate) ||
+      numericDiscountRate < 0 ||
+      numericDiscountRate > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Discount must be between 0 and 100",
+      });
+    }
+
+    // ==========================================
+    // VALIDATE TAX
+    // ==========================================
+
+    if (
+      isNaN(numericTaxRate) ||
+      numericTaxRate < 0 ||
+      numericTaxRate > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Tax must be between 0 and 100",
+      });
+    }
 
     // ==========================================
     // CREATE ITEM
     // ==========================================
 
     const items = [
-
       {
-
         description: description,
-
         quantity: 1,
-
         price: numericAmount,
-
       },
-
     ];
-
 
     // ==========================================
     // CALCULATE TOTALS
@@ -191,17 +179,34 @@ router.post("/generate", async (req, res) => {
 
     const subtotal = numericAmount;
 
-    const tax = 0;
+    const discountAmount =
+      (subtotal * numericDiscountRate) / 100;
 
-    const total = subtotal + tax;
+    const amountAfterDiscount =
+      subtotal - discountAmount;
 
+    const taxAmount =
+      (amountAfterDiscount * numericTaxRate) / 100;
+
+    const total =
+      amountAfterDiscount + taxAmount;
+
+    console.log("=================================");
+    console.log("INVOICE CALCULATION");
+    console.log("=================================");
+    console.log("Subtotal:", subtotal);
+    console.log("Discount Rate:", numericDiscountRate);
+    console.log("Discount Amount:", discountAmount);
+    console.log("Tax Rate:", numericTaxRate);
+    console.log("Tax Amount:", taxAmount);
+    console.log("Total:", total);
+    console.log("=================================");
 
     // ==========================================
     // GEMINI PROMPT
     // ==========================================
 
     const prompt = `
-
 You are a professional invoice assistant.
 
 Create professional content for this invoice.
@@ -215,7 +220,11 @@ Invoice Number: ${invoiceNumber}
 Invoice Date: ${invoiceDate}
 Due Date: ${dueDate}
 Description: ${description}
-Amount: ₹${numericAmount}
+
+Subtotal: ₹${subtotal.toFixed(2)}
+Discount: ${numericDiscountRate}% (₹${discountAmount.toFixed(2)})
+Tax/GST: ${numericTaxRate}% (₹${taxAmount.toFixed(2)})
+Final Total: ₹${total.toFixed(2)}
 
 Generate:
 
@@ -225,142 +234,146 @@ Generate:
 4. A polite payment reminder.
 
 Keep the response professional, concise and suitable for a real business invoice.
-
 `;
 
-
     // ==========================================
-    // GEMINI
+    // GENERATE AI CONTENT
     // ==========================================
 
-    const response =
-      await ai.models.generateContent({
+    let aiContent = "";
 
-        model: "gemini-3.6-flash",
+    try {
+      const response =
+        await ai.models.generateContent({
+          model: "gemini-3.6-flash",
+          contents: prompt,
+        });
 
-        contents: prompt,
+      aiContent =
+        response.text || "";
 
-      });
+      console.log(
+        "Gemini generated successfully"
+      );
+    } catch (aiError) {
+      // ==========================================
+      // AI FAILURE FALLBACK
+      // ==========================================
 
+      console.error(
+        "Gemini generation failed:",
+        aiError
+      );
 
-    const aiContent = response.text;
+      // We still create the invoice.
+      // This prevents the whole invoice
+      // creation process from failing
+      // just because AI is temporarily
+      // unavailable.
 
+      aiContent = `
+Professional Invoice
 
-    console.log(
-      "Gemini generated successfully"
-    );
+Thank you for your business.
 
+Please make payment according to the invoice due date.
+
+Invoice Total: ₹${total.toFixed(2)}
+`;
+    }
 
     // ==========================================
     // SAVE TO MONGODB
     // ==========================================
 
-    const newInvoice = await Invoice.create({
+    const newInvoice =
+      await Invoice.create({
+        // ==========================================
+        // USER
+        // ==========================================
 
-      // ==========================================
-      // CLERK USER
-      // ==========================================
+        userId: userId,
 
-      userId: userId,
+        // ==========================================
+        // STATUS
+        // ==========================================
 
+        status: "Pending",
 
-      // ==========================================
-      // INVOICE STATUS
-      // ==========================================
+        // ==========================================
+        // BUSINESS
+        // ==========================================
 
-      status: "Pending",
+        businessName,
+        businessEmail: "",
+        businessAddress: "",
 
+        // ==========================================
+        // CLIENT
+        // ==========================================
 
-      // ==========================================
-      // BUSINESS DETAILS
-      // ==========================================
+        clientName,
+        clientEmail,
+        clientAddress: "",
 
-      businessName,
+        // ==========================================
+        // INVOICE DETAILS
+        // ==========================================
 
-      businessEmail: "",
+        invoiceNumber,
+        invoiceDate,
+        dueDate,
 
-      businessAddress: "",
+        // ==========================================
+        // ITEMS
+        // ==========================================
 
+        items,
 
-      // ==========================================
-      // CLIENT DETAILS
-      // ==========================================
+        // ==========================================
+        // TOTALS
+        // ==========================================
 
-      clientName,
+        subtotal,
 
-      clientEmail,
+        discountRate:
+          numericDiscountRate,
 
-      clientAddress: "",
+        discountAmount,
 
+        taxRate:
+          numericTaxRate,
 
-      // ==========================================
-      // INVOICE DETAILS
-      // ==========================================
+        taxAmount,
 
-      invoiceNumber,
+        // Keep old tax field
+        tax: taxAmount,
 
-      invoiceDate,
+        total,
 
-      dueDate,
+        // ==========================================
+        // DESCRIPTION
+        // ==========================================
 
+        description,
 
-      // ==========================================
-      // ITEMS
-      // ==========================================
+        // ==========================================
+        // AI CONTENT
+        // ==========================================
 
-      items,
-
-
-      // ==========================================
-      // TOTALS
-      // ==========================================
-
-      subtotal,
-
-      tax,
-
-      total,
-
-
-      // ==========================================
-      // DESCRIPTION
-      // ==========================================
-
-      description,
-
-
-      // ==========================================
-      // AI CONTENT
-      // ==========================================
-
-      aiContent,
-
-    });
-
+        aiContent,
+      });
 
     console.log(
-      "Invoice saved successfully"
-    );
-
-
-    console.log(
-      "Invoice ID:",
+      "Invoice saved successfully:",
       newInvoice._id
     );
-
-
-    console.log(
-      "Invoice status:",
-      newInvoice.status
-    );
-
 
     // ==========================================
     // RESPONSE
     // ==========================================
 
     return res.status(201).json({
-
       success: true,
 
       message:
@@ -369,17 +382,18 @@ Keep the response professional, concise and suitable for a real business invoice
       invoice: newInvoice,
 
       aiContent,
-
     });
-
   } catch (error) {
+    // ==========================================
+    // GLOBAL ERROR
+    // ==========================================
 
     console.error(
       "================================="
     );
 
     console.error(
-      "INVOICE ERROR"
+      "INVOICE GENERATION ERROR"
     );
 
     console.error(error);
@@ -388,20 +402,16 @@ Keep the response professional, concise and suitable for a real business invoice
       "================================="
     );
 
-
     return res.status(500).json({
-
       success: false,
 
-      message: "Failed to generate invoice",
+      message:
+        "Failed to generate invoice",
 
-      error: error.message,
-
+      error:
+        error.message,
     });
-
   }
-
 });
-
 
 export default router;
