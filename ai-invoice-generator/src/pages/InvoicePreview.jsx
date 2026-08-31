@@ -520,10 +520,16 @@ function InvoicePreview() {
 
     status,
     subtotal,
+    discountPercent,
+    discount,
+    taxPercent,
+    tax,
+    // Backward compatibility with older invoices.
     discountRate,
     discountAmount,
     taxRate,
     taxAmount,
+    items,
 
   } = invoice;
 
@@ -534,8 +540,9 @@ function InvoicePreview() {
 
   const invoiceAmount =
     Number(
-      amount ||
-      invoice.total ||
+      amount ??
+      items?.[0]?.price ??
+      subtotal ??
       0
     );
 
@@ -546,10 +553,15 @@ function InvoicePreview() {
     );
 
   const invoiceDiscountRate =
-    Number(discountRate || 0);
+    Number(
+      discountPercent ??
+      discountRate ??
+      0
+    );
 
   const invoiceDiscountAmount =
     Number(
+      discount ??
       discountAmount ??
       (
         invoiceSubtotal *
@@ -559,10 +571,15 @@ function InvoicePreview() {
     );
 
   const invoiceTaxRate =
-    Number(taxRate || 0);
+    Number(
+      taxPercent ??
+      taxRate ??
+      0
+    );
 
   const invoiceTaxAmount =
     Number(
+      tax ??
       taxAmount ??
       (
         (invoiceSubtotal - invoiceDiscountAmount) *
@@ -983,12 +1000,34 @@ function InvoicePreview() {
               <div>
 
                 <span>
-                  Tax
+                  Discount ({invoiceDiscountRate}%)
                 </span>
 
 
                 <strong>
-                  ₹0
+                  -₹
+                  {invoiceDiscountAmount.toLocaleString(
+                    "en-IN",
+                    { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+                  )}
+                </strong>
+
+              </div>
+
+
+              <div>
+
+                <span>
+                  Tax / GST ({invoiceTaxRate}%)
+                </span>
+
+
+                <strong>
+                  ₹
+                  {invoiceTaxAmount.toLocaleString(
+                    "en-IN",
+                    { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+                  )}
                 </strong>
 
               </div>
@@ -1004,8 +1043,9 @@ function InvoicePreview() {
                 <strong>
 
                   ₹
-                  {invoiceAmount.toLocaleString(
-                    "en-IN"
+                  {invoiceTotal.toLocaleString(
+                    "en-IN",
+                    { minimumFractionDigits: 2, maximumFractionDigits: 2 }
                   )}
 
                 </strong>

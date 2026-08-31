@@ -123,9 +123,13 @@ function CreateInvoice() {
 
             amount: invoiceAmount ?? "",
             discountRate:
-              invoice.discountRate ?? 0,
+              invoice.discountPercent ??
+              invoice.discountRate ??
+              0,
             taxRate:
-              invoice.taxRate ?? 0,
+              invoice.taxPercent ??
+              invoice.taxRate ??
+              0,
           });
         } else {
           setError(

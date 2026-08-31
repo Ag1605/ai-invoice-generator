@@ -336,17 +336,15 @@ Invoice Total: ₹${total.toFixed(2)}
 
         subtotal,
 
-        discountRate:
+        discountPercent:
           numericDiscountRate,
 
-        discountAmount,
+        discount: discountAmount,
 
-        taxRate:
+        taxPercent:
           numericTaxRate,
 
-        taxAmount,
-
-        // Keep old tax field
+        // Tax money amount
         tax: taxAmount,
 
         total,

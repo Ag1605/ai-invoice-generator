@@ -134,61 +134,11 @@ function Dashboard() {
     0
   );
 
-  const totalBilled = invoices.reduce(
-    (total, invoice) =>
-      total + Number(invoice.total || 0),
-    0
-  );
+  
 
-  const outstandingRevenue =
-    pendingInvoices.reduce(
-      (total, invoice) =>
-        total + Number(invoice.total || 0),
-      0
-    ) +
-    overdueInvoices.reduce(
-      (total, invoice) =>
-        total + Number(invoice.total || 0),
-      0
-    );
+  
 
-  const averageInvoice =
-    invoices.length > 0
-      ? totalBilled / invoices.length
-      : 0;
-
-  const collectionRate =
-    totalBilled > 0
-      ? (totalRevenue / totalBilled) * 100
-      : 0;
-
-  const currentYear = new Date().getFullYear();
-
-  const monthlyRevenue = Array.from(
-    { length: 12 },
-    (_, month) => {
-      const value = paidInvoices
-        .filter((invoice) => {
-          const date = new Date(invoice.invoiceDate);
-          return (
-            !Number.isNaN(date.getTime()) &&
-            date.getFullYear() === currentYear &&
-            date.getMonth() === month
-          );
-        })
-        .reduce(
-          (sum, invoice) =>
-            sum + Number(invoice.total || 0),
-          0
-        );
-
-      return value;
-    }
-  );
-
-  const maxMonthlyRevenue =
-    Math.max(...monthlyRevenue, 1);
-
+  
 
   // ==========================================
   // FILTER + SEARCH
