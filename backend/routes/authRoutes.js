@@ -1,273 +1,132 @@
-import express from "express";
-import bcrypt from "bcryptjs";
 
-import User from "../models/User.js";
+import express from "express";
+import { rateLimit } from "express-rate-limit";
+
+import {
+  register,
+  login,
+  googleLogin,
+  logout,
+  getMe,
+  refresh
+} from "../controllers/authController.js";
+import {
+  forgotPassword,
+  resetPasswordController
+} from "../controllers/passwordResetController.js";
+
+import {
+  registerSchema,
+  loginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  googleLoginSchema
+} from "../validators/authValidators.js";
+
+import { validate } from "../middleware/validateMiddleware.js";
+import authMiddleware from "../middleware/authMiddleware.js";
+
+import {
+  csrfMiddleware,
+  originMiddleware
+} from "../middleware/csrfMiddleware.js";
 
 const router = express.Router();
 
-
-// ==========================================
-// SIGNUP
-// ==========================================
-
-router.post("/signup", async (req, res) => {
-
-  try {
-
-    const {
-      name,
-      email,
-      password,
-    } = req.body;
-
-
-    // ==========================================
-    // VALIDATION
-    // ==========================================
-
-    if (!name || !email || !password) {
-
-      return res.status(400).json({
-
-        success: false,
-
-        message: "Please fill in all fields",
-
-      });
-
-    }
-
-
-    // ==========================================
-    // CHECK PASSWORD LENGTH
-    // ==========================================
-
-    if (password.length < 6) {
-
-      return res.status(400).json({
-
-        success: false,
-
-        message: "Password must be at least 6 characters",
-
-      });
-
-    }
-
-
-    // ==========================================
-    // CHECK EXISTING USER
-    // ==========================================
-
-    const existingUser = await User.findOne({
-      email: email.toLowerCase(),
-    });
-
-
-    if (existingUser) {
-
-      return res.status(409).json({
-
-        success: false,
-
-        message: "User already exists",
-
-      });
-
-    }
-
-
-    // ==========================================
-    // HASH PASSWORD
-    // ==========================================
-
-    const hashedPassword = await bcrypt.hash(
-      password,
-      10
-    );
-
-
-    // ==========================================
-    // CREATE USER
-    // ==========================================
-
-    const user = await User.create({
-
-      name,
-
-      email: email.toLowerCase(),
-
-      password: hashedPassword,
-
-    });
-
-
-    // ==========================================
-    // RESPONSE
-    // ==========================================
-
-    res.status(201).json({
-
-      success: true,
-
-      message: "Account created successfully",
-
-      user: {
-
-        id: user._id,
-
-        name: user.name,
-
-        email: user.email,
-
-      },
-
-    });
-
-  } catch (error) {
-
-    console.error(
-      "Signup error:",
-      error
-    );
-
-
-    res.status(500).json({
-
-      success: false,
-
-      message: "Failed to create account",
-
-      error: error.message,
-
-    });
-
+const createAuthLimiter = (limit) => rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many authentication attempts. Try again later."
   }
-
 });
 
+const registerLimiter = createAuthLimiter(5);
+const loginLimiter = createAuthLimiter(10);
+const googleLoginLimiter = createAuthLimiter(10);
+const passwordResetLimiter = createAuthLimiter(5);
 
-
-// ==========================================
-// LOGIN
-// ==========================================
-
-router.post("/login", async (req, res) => {
-
-  try {
-
-    const {
-      email,
-      password,
-    } = req.body;
-
-
-    // ==========================================
-    // VALIDATION
-    // ==========================================
-
-    if (!email || !password) {
-
-      return res.status(400).json({
-
-        success: false,
-
-        message: "Please enter email and password",
-
-      });
-
-    }
-
-
-    // ==========================================
-    // FIND USER
-    // ==========================================
-
-    const user = await User.findOne({
-      email: email.toLowerCase(),
-    });
-
-
-    if (!user) {
-
-      return res.status(401).json({
-
-        success: false,
-
-        message: "Invalid email or password",
-
-      });
-
-    }
-
-
-    // ==========================================
-    // CHECK PASSWORD
-    // ==========================================
-
-    const passwordMatch = await bcrypt.compare(
-      password,
-      user.password
-    );
-
-
-    if (!passwordMatch) {
-
-      return res.status(401).json({
-
-        success: false,
-
-        message: "Invalid email or password",
-
-      });
-
-    }
-
-
-    // ==========================================
-    // LOGIN SUCCESS
-    // ==========================================
-
-    res.status(200).json({
-
-      success: true,
-
-      message: "Login successful",
-
-      user: {
-
-        id: user._id,
-
-        name: user.name,
-
-        email: user.email,
-
-      },
-
-    });
-
-  } catch (error) {
-
-    console.error(
-      "Login error:",
-      error
-    );
-
-
-    res.status(500).json({
-
-      success: false,
-
-      message: "Failed to login",
-
-      error: error.message,
-
-    });
-
+const refreshLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many refresh attempts. Please try again later."
   }
-
 });
 
+// Register.
+router.post(
+  "/register",
+  registerLimiter,
+  originMiddleware,
+  validate(registerSchema),
+  register
+);
 
+// Login.
+router.post(
+  "/login",
+  loginLimiter,
+  originMiddleware,
+  validate(loginSchema),
+  login
+);
+
+// Google Identity Services login.
+router.post(
+  "/google",
+  googleLoginLimiter,
+  originMiddleware,
+  validate(googleLoginSchema),
+  googleLogin
+);
+
+// Password recovery endpoints.
+router.post(
+  "/forgot-password",
+  passwordResetLimiter,
+  originMiddleware,
+  validate(forgotPasswordSchema),
+  forgotPassword
+);
+
+router.post(
+  "/reset-password",
+  passwordResetLimiter,
+  originMiddleware,
+  validate(resetPasswordSchema),
+  resetPasswordController
+);
+
+// Refresh session.
+router.post(
+  "/refresh",
+  refreshLimiter,
+  originMiddleware,
+  csrfMiddleware,
+  refresh
+);
+
+// Logout.
+router.post(
+  "/logout",
+  originMiddleware,
+  csrfMiddleware,
+  authMiddleware,
+  logout
+);
+
+// Current user.
+router.get(
+  "/me",
+  authMiddleware,
+  getMe
+);
 
 export default router;

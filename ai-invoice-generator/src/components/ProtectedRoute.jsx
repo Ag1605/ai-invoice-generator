@@ -1,14 +1,11 @@
-import { useAuth } from "@clerk/clerk-react";
+
 import { Navigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 function ProtectedRoute({ children }) {
+  const { user, loading } = useAuth();
 
-  const { isLoaded, isSignedIn } = useAuth();
-
-
-  // Clerk is still checking authentication
-  if (!isLoaded) {
-
+  if (loading) {
     return (
       <div
         style={{
@@ -22,21 +19,13 @@ function ProtectedRoute({ children }) {
         Loading...
       </div>
     );
-
   }
 
-
-  // User is not logged in
-  if (!isSignedIn) {
-
+  if (!user) {
     return <Navigate to="/login" replace />;
-
   }
 
-
-  // User is logged in
   return children;
-
 }
 
 export default ProtectedRoute;
