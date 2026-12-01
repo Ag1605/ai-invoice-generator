@@ -2,12 +2,17 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import "./Login.css";
+import heroImage from "../assets/hero.webp";
+import { useTheme } from "../context/useTheme";
+import DashboardEffects from "../components/DashboardEffects";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
 
 export default function ForgotPassword() {
+  const { theme } = useTheme();
+
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
@@ -37,7 +42,6 @@ export default function ForgotPassword() {
         }
       );
 
-      // Safely handle responses that aren't valid JSON.
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
@@ -60,10 +64,26 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="login-page">
+    <div
+      className={`login-page home-page auth-theme-page ${theme}-theme`}
+    >
+      {/* Same background as Login and Signup */}
+      <div
+        className="hero-background auth-background"
+        style={{
+          backgroundImage: `url(${heroImage})`
+        }}
+      />
+
+      <div className="hero-overlay auth-overlay" />
+
+      {/* Same background effects */}
+      <DashboardEffects showMusic={false} />
+
       <div className="login-container">
         <div className="login-header">
           <h1>Forgot Password?</h1>
+
           <p>
             Enter your account email to request a reset link.
           </p>
@@ -86,13 +106,18 @@ export default function ForgotPassword() {
           )}
 
           <div className="auth-field">
-            <label htmlFor="email">Email Address</label>
+            <label htmlFor="email">
+              Email Address
+            </label>
 
             <input
               id="email"
               type="email"
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              onChange={(event) =>
+                setEmail(event.target.value)
+              }
+              placeholder="Enter your email"
               autoComplete="email"
               required
               disabled={loading}
@@ -104,12 +129,16 @@ export default function ForgotPassword() {
             type="submit"
             disabled={loading}
           >
-            {loading ? "Sending..." : "Send Reset Link"}
+            {loading
+              ? "Sending..."
+              : "Send Reset Link"}
           </button>
         </form>
 
         <p className="auth-switch">
-          <Link to="/login">Back to Sign In</Link>
+          <Link to="/login">
+            Back to Sign In
+          </Link>
         </p>
       </div>
     </div>

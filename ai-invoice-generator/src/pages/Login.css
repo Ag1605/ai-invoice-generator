@@ -37,3 +37,10 @@
 .auth-theme-page .music-toggle-button{display:none}
 @media(max-width:560px){.auth-theme-page{padding:88px 14px 24px;align-items:flex-start}.auth-theme-page .login-container{padding:27px 20px;border-radius:22px}.auth-theme-page .login-header h1{font-size:32px}}
 @media(prefers-reduced-motion:reduce){.auth-theme-page *,.auth-theme-page *::before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+
+/* =========================================
+   FORGOT PASSWORD PAGE
+   Reuses the existing Login / Signup design
+========================================= */
