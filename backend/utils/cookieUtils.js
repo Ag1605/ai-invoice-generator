@@ -1,12 +1,42 @@
 
 import { env, isProduction } from "../config/env.js";
 
+// Normalize the cookie domain received from environment configuration.
+const normalizeCookieDomain = (value) => {
+  if (typeof value !== "string" || !value.trim()) {
+    return undefined;
+  }
+
+  let domain = value.trim().toLowerCase();
+
+  // Remove accidental protocol, leading dot, and trailing slash.
+  domain = domain
+    .replace(/^https?:\/\//, "")
+    .replace(/^\./, "")
+    .replace(/\/+$/, "");
+
+  // Cookie domain must be a hostname, not a URL or path.
+  const validDomain =
+    /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/;
+
+  if (!validDomain.test(domain)) {
+    console.error(
+      "Invalid COOKIE_DOMAIN configuration:",
+      JSON.stringify(value)
+    );
+
+    return undefined;
+  }
+
+  return domain;
+};
+
+const cookieDomain = normalizeCookieDomain(env.cookieDomain);
+
 const commonCookieOptions = {
   secure: isProduction,
   sameSite: isProduction ? "none" : "lax",
-  ...(env.cookieDomain
-    ? { domain: env.cookieDomain }
-    : {})
+  ...(cookieDomain ? { domain: cookieDomain } : {})
 };
 
 export const setAuthCookies = (
