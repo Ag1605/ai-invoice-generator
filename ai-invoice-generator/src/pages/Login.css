@@ -44,3 +44,24 @@
    FORGOT PASSWORD PAGE
    Reuses the existing Login / Signup design
 ========================================= */
+/* =========================================
+   RESET PASSWORD PAGE
+   Uses the same shared authentication design
+========================================= */
+
+.auth-theme-page .reset-password-form {
+  margin-top: 4px;
+}
+
+.auth-theme-page .reset-password-form .auth-field {
+  width: 100%;
+}
+
+.auth-theme-page .reset-password-form .auth-submit-button {
+  margin-top: 8px;
+}
+
+.auth-theme-page .reset-password-form .auth-success,
+.auth-theme-page .reset-password-form .auth-error {
+  overflow-wrap: anywhere;
+}

@@ -1,4 +1,3 @@
-
 import { env, isProduction } from "../config/env.js";
 
 // Normalize the cookie domain received from environment configuration.

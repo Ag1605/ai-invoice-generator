@@ -90,7 +90,7 @@ export default function ForgotPassword() {
         </div>
 
         <form
-          className="custom-auth-form"
+          className="custom-auth-form reset-password-form"
           onSubmit={handleSubmit}
         >
           {message && (
