@@ -2,12 +2,17 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import "./Login.css";
+import heroImage from "../assets/hero.webp";
+import { useTheme } from "../context/useTheme";
+import DashboardEffects from "../components/DashboardEffects";
 
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
 
 export default function ResetPassword() {
+  const { theme } = useTheme();
+
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token") || "";
 
@@ -43,7 +48,6 @@ export default function ResetPassword() {
       return;
     }
 
-    // bcrypt supports a maximum of 72 UTF-8 bytes.
     if (new TextEncoder().encode(password).length > 72) {
       setError("Password must not exceed 72 bytes.");
       return;
@@ -93,11 +97,29 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="login-page">
+    <div
+      className={`login-page home-page auth-theme-page ${theme}-theme`}
+    >
+      {/* Same background as Forgot Password */}
+      <div
+        className="hero-background auth-background"
+        style={{
+          backgroundImage: `url(${heroImage})`
+        }}
+      />
+
+      <div className="hero-overlay auth-overlay" />
+
+      {/* Same background effects */}
+      <DashboardEffects showMusic={false} />
+
       <div className="login-container">
         <div className="login-header">
           <h1>Set New Password</h1>
-          <p>Choose a new password for your account.</p>
+
+          <p>
+            Choose a new password for your account.
+          </p>
         </div>
 
         <form
@@ -117,7 +139,9 @@ export default function ResetPassword() {
           )}
 
           <div className="auth-field">
-            <label htmlFor="password">New Password</label>
+            <label htmlFor="password">
+              New Password
+            </label>
 
             <input
               id="password"
@@ -126,6 +150,7 @@ export default function ResetPassword() {
               onChange={(event) =>
                 setPassword(event.target.value)
               }
+              placeholder="Enter new password"
               autoComplete="new-password"
               minLength={12}
               required
@@ -145,6 +170,7 @@ export default function ResetPassword() {
               onChange={(event) =>
                 setConfirmPassword(event.target.value)
               }
+              placeholder="Confirm new password"
               autoComplete="new-password"
               required
               disabled={loading || success}
@@ -165,7 +191,9 @@ export default function ResetPassword() {
         </form>
 
         <p className="auth-switch">
-          <Link to="/login">Back to Sign In</Link>
+          <Link to="/login">
+            Back to Sign In
+          </Link>
         </p>
       </div>
     </div>
