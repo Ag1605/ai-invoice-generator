@@ -1,8 +1,5 @@
-
 import { z } from "zod";
 
-// Validate business profile fields.
-// Empty strings are allowed because users may not have every detail.
 const optionalText = (maxLength) =>
   z.string().trim().max(maxLength).optional();
 
@@ -16,27 +13,16 @@ const optionalEmail = z
   )
   .optional();
 
-const optionalUrl = z
-  .string()
-  .trim()
-  .max(2048)
-  .refine(
-    (value) => value === "" || z.url().safeParse(value).success,
-    "Enter a valid logo URL."
-  )
-  .optional();
-
-export const updateBusinessProfileSchema = z
-  .object({
+export const updateBusinessProfileSchema = z.object({
+  business: z.object({
     name: optionalText(150),
     email: optionalEmail,
     phone: optionalText(30),
     address: optionalText(500),
     taxId: optionalText(50),
-    logoUrl: optionalUrl
-  })
-  .strict()
-  .refine(
+    logoUrl: z.string().trim().max(2048).optional()
+  }).strict().refine(
     (data) => Object.keys(data).length > 0,
     "Provide at least one business profile field to update."
-  );
+  )
+}).strict();

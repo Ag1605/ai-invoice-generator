@@ -9,13 +9,22 @@ import {
 } from "../middleware/csrfMiddleware.js";
 
 import {
-  generateInvoiceAI
+  generateInvoiceAI,
+  createInvoiceFromAI
 } from "../controllers/aiController.js";
 
 const router = express.Router();
 
 // Every AI endpoint requires a valid logged-in user.
 router.use(authMiddleware);
+
+// Create and save a complete invoice from a natural-language description.
+router.post(
+  "/generate",
+  originMiddleware,
+  csrfMiddleware,
+  createInvoiceFromAI
+);
 
 // Generate AI content for an existing invoice.
 router.post(
